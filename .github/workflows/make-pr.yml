@@ -1,0 +1,29 @@
+name: make-pr
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  make-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          branch="bot-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          echo "$GITHUB_RUN_ID" > counter.txt
+          git commit -am "$TITLE"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "$TITLE" --body "Created by run $GITHUB_RUN_ID with GITHUB_TOKEN."
